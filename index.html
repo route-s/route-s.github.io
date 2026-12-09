@@ -95,24 +95,6 @@
       flex-shrink: 0;
     }
 
-    .filter-select {
-      background: #252836;
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 6px;
-      padding: 5px 6px;
-      font-size: 11.5px;
-      outline: none;
-      cursor: pointer;
-      text-overflow: ellipsis;
-      overflow: hidden;
-      flex-shrink: 1;
-    }
-    .filter-select:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-
     .search-input {
       background: #252836;
       color: #fff;
@@ -169,6 +151,7 @@
     }
     .action-btn:hover { background: #2f3346; }
 
+    /* 멀티 체크박스 드롭다운 */
     .dropdown-multiselect {
       position: relative;
       display: inline-block;
@@ -185,26 +168,76 @@
       display: flex;
       align-items: center;
       gap: 4px;
+      white-space: nowrap;
     }
-    .dropdown-btn:hover { background: #2f3346; }
+    .dropdown-btn:hover:not(:disabled) { background: #2f3346; border-color: rgba(0,255,255,0.45); }
+    .dropdown-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
     .dropdown-content {
       display: none;
-      position: absolute;
-      top: 100%;
-      right: 0;
-      margin-top: 4px;
+      position: fixed;
       background: #1e222d;
-      border: 1px solid rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.22);
       border-radius: 8px;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.7);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.78);
       padding: 8px 10px;
-      z-index: 120;
-      min-width: 135px;
-      max-height: 240px;
+      z-index: 260;
+      min-width: 165px;
+      max-width: 260px;
+      max-height: 290px;
       overflow-y: auto;
       white-space: nowrap;
     }
     .dropdown-content.show { display: block; }
+
+    .dropdown-actions {
+      display: flex;
+      gap: 4px;
+      padding-bottom: 6px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      position: sticky;
+      top: -8px;
+      background: #1e222d;
+      padding-top: 2px;
+      z-index: 2;
+    }
+    .dropdown-mini-btn {
+      flex: 1;
+      background: #2a2f40;
+      color: #ddd;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 4px;
+      padding: 3px 6px;
+      font-size: 10.5px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .dropdown-mini-btn:hover {
+      background: #00ffff;
+      color: #000;
+      font-weight: bold;
+      border-color: #00ffff;
+    }
+
+    .dropdown-group-title {
+      font-size: 10.5px;
+      font-weight: bold;
+      color: #00ffff;
+      margin-top: 6px;
+      margin-bottom: 2px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(255,255,255,0.12);
+    }
+    .dropdown-group-title:first-of-type {
+      margin-top: 2px;
+      border-top: none;
+      padding-top: 0;
+    }
+
     .checkbox-label {
       display: flex;
       align-items: center;
@@ -215,7 +248,7 @@
       cursor: pointer;
     }
     .checkbox-label:hover { color: #00ffff; }
-    .checkbox-label input { accent-color: #00ffff; cursor: pointer; }
+    .checkbox-label input { accent-color: #00ffff; cursor: pointer; flex-shrink: 0; }
 
     /* 플레이어 패널 */
     #player-panel {
@@ -406,7 +439,7 @@
       }
       .filter-container::-webkit-scrollbar { display: none; }
       #logo-icon { height: 18px; }
-      .filter-select, .dropdown-btn, .action-btn, .search-input { padding: 4px 5px; font-size: 10.5px; }
+      .dropdown-btn, .action-btn, .search-input { padding: 4px 6px; font-size: 10.5px; }
       .search-input { width: 105px; }
       #player-panel { top: 52px; left: 10px; right: 10px; width: calc(100% - 20px); max-width: 100%; }
       body.list-mode #player-panel { top: 52px; left: 0; right: 0; width: 100%; max-width: 100%; height: 32vh; }
@@ -438,25 +471,33 @@
       <button id="btn-list-mode" class="mode-btn" onclick="switchMode('list')">📜 LIST</button>
     </div>
 
-    <select id="country-select" class="filter-select">
-      <option value="ALL">1: 국가 전체 (All)</option>
-    </select>
-    <select id="sido-select" class="filter-select" disabled>
-      <option value="ALL">2: 시·도 (State)</option>
-    </select>
-    <select id="sigungu-select" class="filter-select" disabled>
-      <option value="ALL">3: 시·군·구 (City/Dist.)</option>
-    </select>
+    <!-- 1: 국가 멀티 드롭다운 -->
+    <div class="dropdown-multiselect" id="country-dropdown-container">
+      <button id="btn-country-dropdown" class="dropdown-btn" type="button" onclick="toggleDropdown('country-checkboxes', this)">🌏 국가 ▼</button>
+      <div class="dropdown-content" id="country-checkboxes"></div>
+    </div>
+
+    <!-- 2: 시·도 멀티 드롭다운 -->
+    <div class="dropdown-multiselect" id="sido-dropdown-container">
+      <button id="btn-sido-dropdown" class="dropdown-btn" type="button" onclick="toggleDropdown('sido-checkboxes', this)" disabled>📍 시·도 ▼</button>
+      <div class="dropdown-content" id="sido-checkboxes"></div>
+    </div>
+
+    <!-- 3: 시·군·구 멀티 드롭다운 -->
+    <div class="dropdown-multiselect" id="sigungu-dropdown-container">
+      <button id="btn-sigungu-dropdown" class="dropdown-btn" type="button" onclick="toggleDropdown('sigungu-checkboxes', this)" disabled>🏘️ 시·군·구 ▼</button>
+      <div class="dropdown-content" id="sigungu-checkboxes"></div>
+    </div>
 
     <!-- 연도별 멀티 드롭다운 -->
     <div class="dropdown-multiselect" id="year-dropdown-container">
-      <button class="dropdown-btn" type="button" onclick="toggleDropdown('year-checkboxes')">📅 연도별 ▼</button>
+      <button id="btn-year-dropdown" class="dropdown-btn" type="button" onclick="toggleDropdown('year-checkboxes', this)">📅 연도별 ▼</button>
       <div class="dropdown-content" id="year-checkboxes"></div>
     </div>
 
     <!-- 테마/분위기 멀티 드롭다운 -->
     <div class="dropdown-multiselect" id="theme-dropdown-container">
-      <button class="dropdown-btn" type="button" onclick="toggleDropdown('theme-checkboxes')">🎨 테마별 ▼</button>
+      <button id="btn-theme-dropdown" class="dropdown-btn" type="button" onclick="toggleDropdown('theme-checkboxes', this)">🎨 테마별 ▼</button>
       <div class="dropdown-content" id="theme-checkboxes"></div>
     </div>
   </div>
@@ -509,11 +550,17 @@
   let hoveredLineId = null;
   let rawGeojsonData = null;
   let adminHierarchy = {};
+
+  // 다중 선택 필터 상태 Set
+  const DEFAULT_CAPITAL_SIDOS = ["서울특별시", "경기도", "인천광역시"];
+  let selectedCountries = new Set();
+  let selectedSidos = new Set();
+  let selectedSigungus = new Set(); // "시도|시군구" 형태의 고유 키 저장
   let availableYears = new Set();
   let selectedYears = new Set();
+
   let isSplitMode = false;
   let currentMode = 'map';
-  // 파이썬 관리 툴(geojson_manager_gui.py)과 동일하게 기본값을 최신순(내림차순, false)으로 설정
   let sortAscending = false;
   let isDataInitialized = false;
   let isMapLayerAdded = false;
@@ -612,6 +659,14 @@
     return s;
   }
 
+  function getOrderedKoreaSidos() {
+    if (!adminHierarchy['대한민국']) return [];
+    const existing = Object.keys(adminHierarchy['대한민국']);
+    const ordered = SIDO_SORT_ORDER.filter(s => existing.includes(s));
+    const extras = existing.filter(s => !SIDO_SORT_ORDER.includes(s)).sort();
+    return [...ordered, ...extras];
+  }
+
   function getFeatureFullText(feature) {
     if (feature._fullText !== undefined) return feature._fullText;
     const props = feature.properties || {};
@@ -663,7 +718,6 @@
     return themes;
   }
 
-  // O(1) 첫 좌표 추출
   function getFirstCoordFast(coords) {
     let curr = coords;
     while (Array.isArray(curr) && curr.length > 0 && Array.isArray(curr[0])) {
@@ -672,7 +726,6 @@
     return (Array.isArray(curr) && typeof curr[0] === 'number') ? [curr[0], curr[1]] : null;
   }
 
-  // 지연 정제 + 캐싱
   function getCleanedCoordsForFeature(feature) {
     if (!feature) return [];
     if (feature._cleanedCoords) return feature._cleanedCoords;
@@ -734,7 +787,6 @@
     return 0;
   }
 
-  // 주황색 원 안에 '>' 화살표 아이콘이 들어간 마커 엘리먼트 생성
   function createWalkerMarkerElement() {
     const el = document.createElement('div');
     el.className = 'route-marker marker-walker';
@@ -746,14 +798,13 @@
     return el;
   }
 
-  // 경로 상의 특정 거리(distKm)에서 좌표와 진행 방향(회전 각도)을 동시에 계산
   function getRoutePoseAtDist(distKm) {
     if (!currentCleanLineTurf || currentLineLengthKm <= 0) return null;
     const clampedDist = Math.min(currentLineLengthKm, Math.max(0, distKm));
     const pt = turf.along(currentCleanLineTurf, clampedDist, { units: 'kilometers' });
     if (!pt || !pt.geometry || !pt.geometry.coordinates) return null;
 
-    const deltaKm = Math.min(0.008, currentLineLengthKm * 0.05); // 약 8m 앞쪽 방향 참조
+    const deltaKm = Math.min(0.008, currentLineLengthKm * 0.05);
     let p1, p2;
     if (clampedDist + deltaKm <= currentLineLengthKm) {
       p1 = pt;
@@ -769,7 +820,6 @@
       if (!isNaN(b)) bearing = b;
     }
 
-    // 기본 SVG('>')가 동쪽(90도)을 향하고 있으므로 (bearing - 90)도로 회전
     return {
       coordinates: pt.geometry.coordinates,
       rotation: bearing - 90
@@ -809,17 +859,14 @@
   }
 
   function formatCountryLabel(val) {
-    if (val === "ALL") return "1: 국가 전체 (All)";
     return `${val} (${COUNTRY_EN_MAP[val] || val})`;
   }
 
   function formatSidoLabel(val) {
-    if (val === "ALL") return "2: 시·도 (State)";
     return `${SIDO_SHORT_MAP[val] || val} (${SIDO_EN_MAP[val] || val})`;
   }
 
   function formatSigunguLabel(val) {
-    if (val === "ALL") return "3: 시·군·구 (City/Dist.)";
     let en = DISTRICT_EN_MAP[val];
     if (!en) {
       if (val.endsWith('구')) en = val.replace('구', '-gu');
@@ -830,7 +877,6 @@
     return `${val} (${en})`;
   }
 
-  // 파이썬 geojson_manager_gui.py의 extract_timestamp와 100% 동일한 로직
   function extractTimestamp(feature) {
     const props = feature.properties || {};
     if (props._created_ym !== undefined) {
@@ -885,7 +931,9 @@
 
     let pairs = [];
     sigs.forEach(sig => {
-      if (SEOUL_DISTRICTS.has(sig)) {
+      if (sidos.length === 1) {
+        pairs.push(`${SIDO_SHORT_MAP[sidos[0]] || sidos[0]} ${sig}`);
+      } else if (SEOUL_DISTRICTS.has(sig) && sidos.includes("서울특별시")) {
         pairs.push(`서울 ${sig}`);
       } else {
         let matchedSido = sidos.find(sd => sd !== "서울특별시") || sidos[0] || "경기도";
@@ -896,18 +944,38 @@
     return `[${pairs.join(', ')}]`;
   }
 
-  function toggleDropdown(id) {
-    const target = document.getElementById(id);
-    const isShowing = target.classList.contains('show');
+  // 모바일 가로 스크롤에서도 잘리지 않도록 fixed 좌표 기반 드롭다운 위치 계산
+  function closeAllDropdowns() {
     document.querySelectorAll('.dropdown-content').forEach(el => el.classList.remove('show'));
-    if (!isShowing) target.classList.add('show');
+  }
+
+  function toggleDropdown(id, btnEl) {
+    const target = document.getElementById(id);
+    if (!target || (btnEl && btnEl.disabled)) return;
+    const isShowing = target.classList.contains('show');
+    closeAllDropdowns();
+    if (!isShowing) {
+      target.classList.add('show');
+      if (btnEl) {
+        const rect = btnEl.getBoundingClientRect();
+        const ddWidth = target.offsetWidth || 180;
+        let left = rect.left;
+        if (left + ddWidth > window.innerWidth - 10) {
+          left = Math.max(10, window.innerWidth - ddWidth - 10);
+        }
+        target.style.top = `${rect.bottom + 5}px`;
+        target.style.left = `${left}px`;
+      }
+    }
   }
 
   window.addEventListener('click', (e) => {
     if (!e.target.closest('.dropdown-multiselect')) {
-      document.querySelectorAll('.dropdown-content').forEach(el => el.classList.remove('show'));
+      closeAllDropdowns();
     }
   });
+  window.addEventListener('resize', closeAllDropdowns);
+  document.getElementById('main-filter-container').addEventListener('scroll', closeAllDropdowns);
 
   function switchMode(mode) {
     currentMode = mode;
@@ -936,34 +1004,39 @@
     }, 100);
   }
 
-  function resetMapToInitial() {
-    const cSel = document.getElementById('country-select');
-    const sdSel = document.getElementById('sido-select');
-    const sgSel = document.getElementById('sigungu-select');
+  // 최초 접속 시 서울·경기·인천 3개 지역 기본 체크 및 해당 전체 영역 포커싱
+  function resetMapToInitial(shouldFitBounds = true, animate = false) {
+    selectedCountries.clear();
+    selectedSidos.clear();
+    selectedSigungus.clear();
 
-    if (cSel && adminHierarchy['대한민국']) {
-      cSel.value = "대한민국";
-      sdSel.innerHTML = `<option value="ALL">${formatSidoLabel('ALL')}</option>`;
-      sgSel.innerHTML = `<option value="ALL">${formatSigunguLabel('ALL')}</option>`;
-      sdSel.disabled = false;
+    if (adminHierarchy['대한민국']) {
+      selectedCountries.add('대한민국');
+      const koreaSidos = adminHierarchy['대한민국'];
 
-      SIDO_SORT_ORDER.forEach(sido => {
-        if (adminHierarchy['대한민국'][sido]) {
-          sdSel.innerHTML += `<option value="${sido}">${formatSidoLabel(sido)}</option>`;
+      DEFAULT_CAPITAL_SIDOS.forEach(sido => {
+        if (koreaSidos[sido]) {
+          selectedSidos.add(sido);
+          koreaSidos[sido].forEach(sg => selectedSigungus.add(`${sido}|${sg}`));
         }
       });
 
-      if (adminHierarchy['대한민국']['서울특별시']) {
-        sdSel.value = "서울특별시";
-        sgSel.disabled = false;
-        Array.from(adminHierarchy['대한민국']['서울특별시']).sort().forEach(sig => {
-          sgSel.innerHTML += `<option value="${sig}">${formatSigunguLabel(sig)}</option>`;
+      // 만약 수도권 데이터가 없을 경우 전체 시·도 선택으로 폴백
+      if (selectedSidos.size === 0) {
+        Object.keys(koreaSidos).forEach(sido => {
+          selectedSidos.add(sido);
+          koreaSidos[sido].forEach(sg => selectedSigungus.add(`${sido}|${sg}`));
         });
       }
+    } else {
+      Object.keys(adminHierarchy).forEach(c => selectedCountries.add(c));
     }
 
-    applyUnifiedFilter(false);
-    map.jumpTo({ center: [126.9780, 37.5665], zoom: 11 });
+    renderCountryCheckboxes();
+    renderSidoCheckboxes();
+    renderSigunguCheckboxes();
+    updateFilterButtonLabels();
+    applyUnifiedFilter(shouldFitBounds, animate ? 700 : 0);
   }
 
   function toggleSortOrder() {
@@ -1116,6 +1189,7 @@
     });
   }
 
+  // 로딩 중에도 서울·경기·인천 수도권이 자연스럽게 보이도록 초기 뷰 설정
   const map = new maplibregl.Map({
     container: 'map',
     scrollZoom: true, boxZoom: true, dragRotate: true, dragPan: true, maxZoom: 19,
@@ -1138,7 +1212,7 @@
         paint: { 'raster-brightness-max': 0.35, 'raster-brightness-min': 0.05, 'raster-contrast': 0.25, 'raster-saturation': -1.0 }
       }]
     },
-    center: [126.9780, 37.5665], zoom: 11
+    center: [127.0, 37.52], zoom: 9.2
   });
 
   map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
@@ -1222,7 +1296,6 @@
     }
   }
 
-  // 폴리곤 배열에 BBox(사각형 경계)를 미리 계산해 붙여두는 헬퍼 함수
   function preparePolygonIndex(geo) {
     if (!geo || !Array.isArray(geo.features)) return [];
     return geo.features.map(f => {
@@ -1258,8 +1331,12 @@
     map.addLayer({ id: 'routes-active-line', type: 'line', source: 'routes', layout: { 'line-join': 'round', 'line-cap': 'round' }, filter: ['==', ['id'], -9999], paint: { 'line-color': '#ffe600', 'line-width': 5.5, 'line-opacity': 1.0 } });
 
     setupMapInteractions();
-    resetMapToInitial();
-    openRouteFromUrl();
+
+    const hasUrlRoute = Boolean(new URLSearchParams(window.location.search).get('route'));
+    resetMapToInitial(!hasUrlRoute, false);
+    if (hasUrlRoute) {
+      openRouteFromUrl();
+    }
 
     const badge = document.getElementById('loading-badge');
     if (badge) {
@@ -1285,8 +1362,6 @@
       f._timestamp = extractTimestamp(f);
     });
 
-    // 파이썬 geojson_manager_gui.py의 sort_features_chronologically()와 100% 동일한 2단계 정렬
-    // 1차: 연월(_timestamp), 2차: 같은 달 내에서는 파일에 등록된 순서(_tempIndex)
     rawGeojsonData.features.sort((a, b) => {
       if (a._timestamp !== b._timestamp) return a._timestamp - b._timestamp;
       return a._tempIndex - b._tempIndex;
@@ -1294,7 +1369,6 @@
 
     rawGeojsonData.features.forEach((f, index) => {
       f.id = index;
-      // 파이썬 GUI의 [global_num]과 완벽하게 1:1 매칭되는 고유 번호 (1번 ~ 마지막 번호)
       f._globalId = index + 1;
       f._youtubeId = extractYouTubeIdFromFeature(f);
       f._themes = inferThemesFromFeature(f);
@@ -1359,38 +1433,62 @@
       if (yr) availableYears.add(yr);
 
       if (!adminHierarchy[c]) adminHierarchy[c] = {};
+      f._adminPairs = [];
+
       if (c === "대한민국") {
-        const sdArr = p.sido.split(',').map(s => normalizeSido(s)).filter(Boolean);
-        const sigArr = p.sigungu.split(',').map(s => s.trim()).filter(Boolean);
+        const sdArr = p.sido.split(',').map(s => normalizeSido(s)).filter(s => s && s !== "-");
+        const sigArr = p.sigungu.split(',').map(s => s.trim()).filter(s => s && s !== "-");
 
         sdArr.forEach(sd => {
-          if (sd !== "-" && sd !== "") {
-            if (!adminHierarchy[c][sd]) adminHierarchy[c][sd] = new Set();
+          if (!adminHierarchy[c][sd]) adminHierarchy[c][sd] = new Set();
+        });
+
+        if (sdArr.length === 1) {
+          const onlySido = sdArr[0];
+          if (sigArr.length === 0) {
+            f._adminPairs.push({ sido: onlySido, sigungu: "" });
+          } else {
             sigArr.forEach(sg => {
-              if (sg !== "-" && sg !== "") {
-                if (sd === "서울특별시") {
-                  if (SEOUL_DISTRICTS.has(sg)) adminHierarchy[c][sd].add(sg);
-                } else {
-                  if (!SEOUL_DISTRICTS.has(sg)) adminHierarchy[c][sd].add(sg);
-                }
+              adminHierarchy[c][onlySido].add(sg);
+              f._adminPairs.push({ sido: onlySido, sigungu: sg });
+            });
+          }
+        } else if (sdArr.length > 1) {
+          const hasSeoul = sdArr.includes("서울특별시");
+          const nonSeoulSidos = sdArr.filter(sd => sd !== "서울특별시");
+
+          if (sigArr.length === 0) {
+            sdArr.forEach(sd => f._adminPairs.push({ sido: sd, sigungu: "" }));
+          } else {
+            sigArr.forEach(sg => {
+              if (hasSeoul && SEOUL_DISTRICTS.has(sg)) {
+                adminHierarchy[c]["서울특별시"].add(sg);
+                f._adminPairs.push({ sido: "서울특별시", sigungu: sg });
+              } else if (hasSeoul && nonSeoulSidos.length > 0) {
+                nonSeoulSidos.forEach(sd => {
+                  adminHierarchy[c][sd].add(sg);
+                  f._adminPairs.push({ sido: sd, sigungu: sg });
+                });
+              } else {
+                sdArr.forEach(sd => {
+                  adminHierarchy[c][sd].add(sg);
+                  f._adminPairs.push({ sido: sd, sigungu: sg });
+                });
               }
             });
           }
-        });
+        }
       }
     });
 
+    // 연도별 체크박스 렌더링
     const sortedYears = Array.from(availableYears).sort((a, b) => b.localeCompare(a));
-    document.getElementById('year-checkboxes').innerHTML = sortedYears.map(yr => {
-      selectedYears.add(yr);
-      return `<label class="checkbox-label"><input type="checkbox" value="${yr}" checked onchange="onYearChange(this)"> ${yr}년</label>`;
-    }).join('');
+    sortedYears.forEach(yr => selectedYears.add(yr));
+    renderYearCheckboxes(sortedYears);
 
-    document.getElementById('theme-checkboxes').innerHTML = THEME_DEFINITIONS.map(t => `
-      <label class="checkbox-label"><input type="checkbox" value="${t.key}" checked onchange="onThemeChange(this)"> ${t.label}</label>
-    `).join('');
+    // 테마별 체크박스 렌더링
+    renderThemeCheckboxes();
 
-    buildUnifiedFilterDropdowns();
     isDataInitialized = true;
     tryMountRoutesOnMap();
   }).catch(err => {
@@ -1402,12 +1500,8 @@
     }
   });
 
-  map.on('styledata', () => {
-    tryMountRoutesOnMap();
-  });
-  map.on('load', () => {
-    tryMountRoutesOnMap();
-  });
+  map.on('styledata', () => { tryMountRoutesOnMap(); });
+  map.on('load', () => { tryMountRoutesOnMap(); });
 
   function setupMapInteractions() {
     const hoverPopup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 10 });
@@ -1589,7 +1683,32 @@
       return String(p.code || '').trim().toLowerCase() === routeCode.trim().toLowerCase();
     });
 
-    if (feature) playRouteFeature(feature, null);
+    if (feature) {
+      // 딥링크로 열린 코스가 현재 체크된 지역 밖에 있다면 필터에 자동 포함
+      const p = feature.properties || {};
+      if (p.country && !selectedCountries.has(p.country)) {
+        selectedCountries.add(p.country);
+      }
+      if (p.country === '대한민국' && Array.isArray(feature._adminPairs)) {
+        feature._adminPairs.forEach(pair => {
+          if (pair.sido) {
+            selectedSidos.add(pair.sido);
+            if (pair.sigungu) {
+              selectedSigungus.add(`${pair.sido}|${pair.sigungu}`);
+            } else if (adminHierarchy['대한민국'] && adminHierarchy['대한민국'][pair.sido]) {
+              adminHierarchy['대한민국'][pair.sido].forEach(sg => selectedSigungus.add(`${pair.sido}|${sg}`));
+            }
+          }
+        });
+      }
+      renderCountryCheckboxes();
+      renderSidoCheckboxes();
+      renderSigunguCheckboxes();
+      updateFilterButtonLabels();
+      applyUnifiedFilter(false);
+
+      playRouteFeature(feature, null);
+    }
   }
 
   function playRouteFeature(feature, clickedLngLat = null) {
@@ -1664,90 +1783,400 @@
     if (currentMode === 'list') updateListActiveHighlight();
   }
 
+  /* ================== 멀티 체크박스 필터 렌더링 & 이벤트 ================== */
+
+  function renderCountryCheckboxes() {
+    const container = document.getElementById('country-checkboxes');
+    const countries = Object.keys(adminHierarchy).sort((a, b) => (a === '대한민국' ? -1 : b === '대한민국' ? 1 : a.localeCompare(b)));
+
+    let html = `
+      <div class="dropdown-actions">
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllCountries(true)">전체</button>
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllCountries(false)">해제</button>
+      </div>
+    `;
+    html += countries.map(country => {
+      const checked = selectedCountries.has(country) ? 'checked' : '';
+      return `<label class="checkbox-label"><input type="checkbox" value="${country}" ${checked} onchange="onCountryChange(this)"> ${formatCountryLabel(country)}</label>`;
+    }).join('');
+    container.innerHTML = html;
+  }
+
+  function renderSidoCheckboxes() {
+    const btn = document.getElementById('btn-sido-dropdown');
+    const container = document.getElementById('sido-checkboxes');
+    const koreaEnabled = selectedCountries.has('대한민국') && Boolean(adminHierarchy['대한민국']);
+
+    btn.disabled = !koreaEnabled;
+    if (!koreaEnabled) {
+      container.classList.remove('show');
+      container.innerHTML = '';
+      return;
+    }
+
+    const orderedSidos = getOrderedKoreaSidos();
+    let html = `
+      <div class="dropdown-actions">
+        <button type="button" class="dropdown-mini-btn" onclick="selectCapitalSidos()">수도권</button>
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllSidos(true)">전체</button>
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllSidos(false)">해제</button>
+      </div>
+    `;
+    html += orderedSidos.map(sido => {
+      const checked = selectedSidos.has(sido) ? 'checked' : '';
+      return `<label class="checkbox-label"><input type="checkbox" value="${sido}" ${checked} onchange="onSidoChange(this)"> ${formatSidoLabel(sido)}</label>`;
+    }).join('');
+    container.innerHTML = html;
+  }
+
+  function renderSigunguCheckboxes() {
+    const btn = document.getElementById('btn-sigungu-dropdown');
+    const container = document.getElementById('sigungu-checkboxes');
+    const koreaEnabled = selectedCountries.has('대한민국') && Boolean(adminHierarchy['대한민국']);
+    const enabled = koreaEnabled && selectedSidos.size > 0;
+
+    btn.disabled = !enabled;
+    if (!enabled) {
+      container.classList.remove('show');
+      container.innerHTML = '';
+      return;
+    }
+
+    const orderedSidos = getOrderedKoreaSidos().filter(sd => selectedSidos.has(sd));
+    let html = `
+      <div class="dropdown-actions">
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllSigungus(true)">전체</button>
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllSigungus(false)">해제</button>
+      </div>
+    `;
+
+    let totalItems = 0;
+    orderedSidos.forEach(sido => {
+      const sigs = Array.from(adminHierarchy['대한민국'][sido] || []).sort();
+      if (sigs.length === 0) return;
+      totalItems += sigs.length;
+
+      html += `<div class="dropdown-group-title">${formatSidoLabel(sido)}</div>`;
+      html += sigs.map(sg => {
+        const key = `${sido}|${sg}`;
+        const checked = selectedSigungus.has(key) ? 'checked' : '';
+        return `<label class="checkbox-label"><input type="checkbox" value="${key}" ${checked} onchange="onSigunguChange(this)"> ${formatSigunguLabel(sg)}</label>`;
+      }).join('');
+    });
+
+    if (totalItems === 0) {
+      html += `<div style="color:#888; font-size:11px; padding:6px 2px;">하위 시·군·구 없음</div>`;
+    }
+    container.innerHTML = html;
+  }
+
+  function renderYearCheckboxes(sortedYears) {
+    const years = sortedYears || Array.from(availableYears).sort((a, b) => b.localeCompare(a));
+    const container = document.getElementById('year-checkboxes');
+    let html = `
+      <div class="dropdown-actions">
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllYears(true)">전체</button>
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllYears(false)">해제</button>
+      </div>
+    `;
+    html += years.map(yr => {
+      const checked = selectedYears.has(yr) ? 'checked' : '';
+      return `<label class="checkbox-label"><input type="checkbox" value="${yr}" ${checked} onchange="onYearChange(this)"> ${yr}년</label>`;
+    }).join('');
+    container.innerHTML = html;
+  }
+
+  function renderThemeCheckboxes() {
+    const container = document.getElementById('theme-checkboxes');
+    let html = `
+      <div class="dropdown-actions">
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllThemes(true)">전체</button>
+        <button type="button" class="dropdown-mini-btn" onclick="selectAllThemes(false)">해제</button>
+      </div>
+    `;
+    html += THEME_DEFINITIONS.map(t => {
+      const checked = selectedThemes.has(t.key) ? 'checked' : '';
+      return `<label class="checkbox-label"><input type="checkbox" value="${t.key}" ${checked} onchange="onThemeChange(this)"> ${t.label}</label>`;
+    }).join('');
+    container.innerHTML = html;
+  }
+
+  function updateFilterButtonLabels() {
+    // 1. 국가 버튼 라벨
+    const totalCountries = Object.keys(adminHierarchy).length;
+    const cBtn = document.getElementById('btn-country-dropdown');
+    if (selectedCountries.size === 0) {
+      cBtn.innerText = '🌏 국가 없음 ▼';
+    } else if (selectedCountries.size === totalCountries) {
+      cBtn.innerText = '🌏 국가 전체 ▼';
+    } else if (selectedCountries.size === 1) {
+      cBtn.innerText = `🌏 ${Array.from(selectedCountries)[0]} ▼`;
+    } else {
+      cBtn.innerText = `🌏 국가 (${selectedCountries.size}) ▼`;
+    }
+
+    // 2. 시·도 버튼 라벨
+    const sdBtn = document.getElementById('btn-sido-dropdown');
+    const koreaEnabled = selectedCountries.has('대한민국') && Boolean(adminHierarchy['대한민국']);
+    if (!koreaEnabled) {
+      sdBtn.innerText = '📍 시·도 ▼';
+    } else {
+      const allSidos = getOrderedKoreaSidos();
+      const isCapitalOnly =
+        selectedSidos.size === DEFAULT_CAPITAL_SIDOS.length &&
+        DEFAULT_CAPITAL_SIDOS.every(s => selectedSidos.has(s));
+
+      if (selectedSidos.size === 0) {
+        sdBtn.innerText = '📍 시·도 없음 ▼';
+      } else if (selectedSidos.size === allSidos.length) {
+        sdBtn.innerText = '📍 시·도 전체 ▼';
+      } else if (isCapitalOnly) {
+        sdBtn.innerText = '📍 서울·경기·인천 ▼';
+      } else if (selectedSidos.size === 1) {
+        const only = Array.from(selectedSidos)[0];
+        sdBtn.innerText = `📍 ${SIDO_SHORT_MAP[only] || only} ▼`;
+      } else {
+        const firstOrdered = allSidos.find(s => selectedSidos.has(s)) || Array.from(selectedSidos)[0];
+        sdBtn.innerText = `📍 ${SIDO_SHORT_MAP[firstOrdered] || firstOrdered} 외 ${selectedSidos.size - 1} ▼`;
+      }
+    }
+
+    // 3. 시·군·구 버튼 라벨
+    const sgBtn = document.getElementById('btn-sigungu-dropdown');
+    if (!koreaEnabled || selectedSidos.size === 0) {
+      sgBtn.innerText = '🏘️ 시·군·구 ▼';
+    } else {
+      let availableCount = 0;
+      let selectedCount = 0;
+      let firstSig = '';
+      selectedSidos.forEach(sd => {
+        const sigs = adminHierarchy['대한민국'][sd] || new Set();
+        sigs.forEach(sg => {
+          availableCount++;
+          if (selectedSigungus.has(`${sd}|${sg}`)) {
+            selectedCount++;
+            if (!firstSig) firstSig = sg;
+          }
+        });
+      });
+
+      if (availableCount === 0 || selectedCount === availableCount) {
+        sgBtn.innerText = '🏘️ 시·군·구 전체 ▼';
+      } else if (selectedCount === 0) {
+        sgBtn.innerText = '🏘️ 시·군·구 없음 ▼';
+      } else if (selectedCount === 1) {
+        sgBtn.innerText = `🏘️ ${firstSig} ▼`;
+      } else {
+        sgBtn.innerText = `🏘️ 시·군·구 (${selectedCount}) ▼`;
+      }
+    }
+
+    // 4. 연도 버튼 라벨
+    const yBtn = document.getElementById('btn-year-dropdown');
+    if (selectedYears.size === 0) {
+      yBtn.innerText = '📅 연도 없음 ▼';
+    } else if (selectedYears.size === availableYears.size) {
+      yBtn.innerText = '📅 연도 전체 ▼';
+    } else if (selectedYears.size === 1) {
+      yBtn.innerText = `📅 ${Array.from(selectedYears)[0]}년 ▼`;
+    } else {
+      yBtn.innerText = `📅 연도 (${selectedYears.size}) ▼`;
+    }
+
+    // 5. 테마 버튼 라벨
+    const tBtn = document.getElementById('btn-theme-dropdown');
+    if (selectedThemes.size === 0) {
+      tBtn.innerText = '🎨 테마 없음 ▼';
+    } else if (selectedThemes.size === THEME_DEFINITIONS.length) {
+      tBtn.innerText = '🎨 테마 전체 ▼';
+    } else {
+      tBtn.innerText = `🎨 테마 (${selectedThemes.size}) ▼`;
+    }
+  }
+
+  function onCountryChange(cb) {
+    if (cb.checked) {
+      selectedCountries.add(cb.value);
+      // 대한민국을 새로 켰는데 선택된 시·도가 없다면 기본 수도권 자동 선택
+      if (cb.value === '대한민국' && selectedSidos.size === 0 && adminHierarchy['대한민국']) {
+        DEFAULT_CAPITAL_SIDOS.forEach(sd => {
+          if (adminHierarchy['대한민국'][sd]) {
+            selectedSidos.add(sd);
+            adminHierarchy['대한민국'][sd].forEach(sg => selectedSigungus.add(`${sd}|${sg}`));
+          }
+        });
+      }
+    } else {
+      selectedCountries.delete(cb.value);
+    }
+    renderSidoCheckboxes();
+    renderSigunguCheckboxes();
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
+
+  function selectAllCountries(selectAll) {
+    selectedCountries.clear();
+    if (selectAll) {
+      Object.keys(adminHierarchy).forEach(c => selectedCountries.add(c));
+      if (selectedCountries.has('대한민국') && selectedSidos.size === 0 && adminHierarchy['대한민국']) {
+        Object.keys(adminHierarchy['대한민국']).forEach(sd => {
+          selectedSidos.add(sd);
+          adminHierarchy['대한민국'][sd].forEach(sg => selectedSigungus.add(`${sd}|${sg}`));
+        });
+      }
+    }
+    renderCountryCheckboxes();
+    renderSidoCheckboxes();
+    renderSigunguCheckboxes();
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
+
+  function onSidoChange(cb) {
+    const sido = cb.value;
+    const sigSet = (adminHierarchy['대한민국'] && adminHierarchy['대한민국'][sido]) ? adminHierarchy['대한민국'][sido] : new Set();
+    if (cb.checked) {
+      selectedSidos.add(sido);
+      sigSet.forEach(sg => selectedSigungus.add(`${sido}|${sg}`));
+    } else {
+      selectedSidos.delete(sido);
+      sigSet.forEach(sg => selectedSigungus.delete(`${sido}|${sg}`));
+    }
+    renderSigunguCheckboxes();
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
+
+  function selectCapitalSidos() {
+    selectedSidos.clear();
+    selectedSigungus.clear();
+    if (adminHierarchy['대한민국']) {
+      DEFAULT_CAPITAL_SIDOS.forEach(sd => {
+        if (adminHierarchy['대한민국'][sd]) {
+          selectedSidos.add(sd);
+          adminHierarchy['대한민국'][sd].forEach(sg => selectedSigungus.add(`${sd}|${sg}`));
+        }
+      });
+    }
+    renderSidoCheckboxes();
+    renderSigunguCheckboxes();
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
+
+  function selectAllSidos(selectAll) {
+    selectedSidos.clear();
+    selectedSigungus.clear();
+    if (selectAll && adminHierarchy['대한민국']) {
+      Object.keys(adminHierarchy['대한민국']).forEach(sd => {
+        selectedSidos.add(sd);
+        adminHierarchy['대한민국'][sd].forEach(sg => selectedSigungus.add(`${sd}|${sg}`));
+      });
+    }
+    renderSidoCheckboxes();
+    renderSigunguCheckboxes();
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
+
+  function onSigunguChange(cb) {
+    if (cb.checked) selectedSigungus.add(cb.value);
+    else selectedSigungus.delete(cb.value);
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
+
+  function selectAllSigungus(selectAll) {
+    selectedSigungus.clear();
+    if (selectAll && adminHierarchy['대한민국']) {
+      selectedSidos.forEach(sd => {
+        const sigSet = adminHierarchy['대한민국'][sd] || new Set();
+        sigSet.forEach(sg => selectedSigungus.add(`${sd}|${sg}`));
+      });
+    }
+    renderSigunguCheckboxes();
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
+
   function onYearChange(cb) {
     if (cb.checked) selectedYears.add(cb.value);
     else selectedYears.delete(cb.value);
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
+
+  function selectAllYears(selectAll) {
+    selectedYears.clear();
+    if (selectAll) availableYears.forEach(yr => selectedYears.add(yr));
+    renderYearCheckboxes();
+    updateFilterButtonLabels();
     applyUnifiedFilter(true);
   }
 
   function onThemeChange(cb) {
     if (cb.checked) selectedThemes.add(cb.value);
     else selectedThemes.delete(cb.value);
+    updateFilterButtonLabels();
     applyUnifiedFilter(true);
   }
 
-  function buildUnifiedFilterDropdowns() {
-    const cSel = document.getElementById('country-select');
-    const sdSel = document.getElementById('sido-select');
-    const sgSel = document.getElementById('sigungu-select');
+  function selectAllThemes(selectAll) {
+    selectedThemes.clear();
+    if (selectAll) THEME_DEFINITIONS.forEach(t => selectedThemes.add(t.key));
+    renderThemeCheckboxes();
+    updateFilterButtonLabels();
+    applyUnifiedFilter(true);
+  }
 
-    cSel.innerHTML = `<option value="ALL">${formatCountryLabel('ALL')}</option>`;
-    const countries = Object.keys(adminHierarchy).sort((a, b) => (a === '대한민국' ? -1 : b === '대한민국' ? 1 : a.localeCompare(b)));
-    countries.forEach(country => {
-      cSel.innerHTML += `<option value="${country}">${formatCountryLabel(country)}</option>`;
-    });
+  /* ================== 통합 필터링 로직 ================== */
 
-    cSel.addEventListener('change', () => {
-      const c = cSel.value;
-      sdSel.innerHTML = `<option value="ALL">${formatSidoLabel('ALL')}</option>`;
-      sgSel.innerHTML = `<option value="ALL">${formatSigunguLabel('ALL')}</option>`;
-
-      if (c === '대한민국' && adminHierarchy[c]) {
-        sdSel.disabled = false;
-        SIDO_SORT_ORDER.forEach(sido => {
-          if (adminHierarchy[c][sido]) sdSel.innerHTML += `<option value="${sido}">${formatSidoLabel(sido)}</option>`;
-        });
-        sgSel.disabled = true;
-      } else {
-        sdSel.disabled = true;
-        sgSel.disabled = true;
-      }
-      applyUnifiedFilter(true);
-    });
-
-    sdSel.addEventListener('change', () => {
-      const c = cSel.value;
-      const s = sdSel.value;
-      sgSel.innerHTML = `<option value="ALL">${formatSigunguLabel('ALL')}</option>`;
-
-      if (c === '대한민국' && s !== 'ALL' && adminHierarchy[c] && adminHierarchy[c][s]) {
-        sgSel.disabled = false;
-        Array.from(adminHierarchy[c][s]).sort().forEach(sig => {
-          sgSel.innerHTML += `<option value="${sig}">${formatSigunguLabel(sig)}</option>`;
-        });
-      } else {
-        sgSel.disabled = true;
-      }
-      applyUnifiedFilter(true);
-    });
-
-    sgSel.addEventListener('change', () => {
-      applyUnifiedFilter(true);
-    });
+  function isAllSigungusSelectedForSido(sido) {
+    const sigSet = (adminHierarchy['대한민국'] && adminHierarchy['대한민국'][sido]) ? adminHierarchy['대한민국'][sido] : new Set();
+    if (sigSet.size === 0) return true;
+    for (const sg of sigSet) {
+      if (!selectedSigungus.has(`${sido}|${sg}`)) return false;
+    }
+    return true;
   }
 
   function getFilteredFeatures(includeSearchQuery = false) {
     if (!rawGeojsonData) return [];
-    const c = document.getElementById('country-select').value;
-    const sd = document.getElementById('sido-select').value;
-    const sgg = document.getElementById('sigungu-select').value;
     const searchVal = includeSearchQuery ? document.getElementById('search-input').value.trim().toLowerCase() : '';
+    const allSidosCount = adminHierarchy['대한민국'] ? Object.keys(adminHierarchy['대한민국']).length : 0;
 
     return rawGeojsonData.features.filter(f => {
       const p = f.properties || {};
-      if (c !== 'ALL' && p.country !== c) return false;
-      if (c === '대한민국' && sd !== 'ALL') {
-        const sidos = (p.sido || "").split(',').map(s => normalizeSido(s));
-        if (!sidos.includes(sd)) return false;
-      }
-      if (c === '대한민국' && sd !== 'ALL' && sgg !== 'ALL') {
-        const sigs = (p.sigungu || "").split(',').map(s => s.trim());
-        if (!sigs.includes(sgg)) return false;
+
+      // 1. 국가 체크
+      if (!selectedCountries.has(p.country)) return false;
+
+      // 2. 대한민국인 경우 시·도 및 시·군·구 체크
+      if (p.country === '대한민국') {
+        if (selectedSidos.size === 0) return false;
+
+        const pairs = f._adminPairs || [];
+        if (pairs.length === 0) {
+          // 행정구역 메타데이터가 비어있는 코스는 전체 시·도 선택 시에만 표시
+          if (selectedSidos.size < allSidosCount) return false;
+        } else {
+          const matchedAdmin = pairs.some(pair => {
+            if (!selectedSidos.has(pair.sido)) return false;
+            if (!pair.sigungu) return isAllSigungusSelectedForSido(pair.sido);
+            return selectedSigungus.has(`${pair.sido}|${pair.sigungu}`);
+          });
+          if (!matchedAdmin) return false;
+        }
       }
 
+      // 3. 연도 체크
       const yr = extractYear(f);
       if (yr && !selectedYears.has(yr)) return false;
+      if (!yr && selectedYears.size === 0) return false;
 
+      // 4. 테마 체크
+      if (selectedThemes.size === 0) return false;
       if (selectedThemes.size < THEME_DEFINITIONS.length) {
         let hasTheme = false;
         if (f._themes) {
@@ -1758,6 +2187,7 @@
         if (!hasTheme) return false;
       }
 
+      // 5. 검색어 체크 (리스트 모드)
       if (searchVal) {
         const title = (p.name || p.Name || '').toLowerCase();
         const code = String(p.code || '').toLowerCase();
@@ -1770,7 +2200,7 @@
     });
   }
 
-  function applyUnifiedFilter(shouldFitBounds = true) {
+  function applyUnifiedFilter(shouldFitBounds = true, fitDuration = 650) {
     if (!rawGeojsonData) return;
     const filtered = getFilteredFeatures(false);
     const matchedIds = filtered.map(f => f.id);
@@ -1785,7 +2215,11 @@
       try {
         const fc = turf.featureCollection(filtered);
         const bbox = turf.bbox(fc);
-        map.fitBounds(bbox, { padding: window.innerWidth <= 640 ? 40 : 80, maxZoom: 15, duration: 700 });
+        map.fitBounds(bbox, {
+          padding: window.innerWidth <= 640 ? 35 : 70,
+          maxZoom: 15,
+          duration: fitDuration
+        });
       } catch(e) {}
     }
 
@@ -1810,7 +2244,6 @@
 
   function renderRouteList() {
     currentListFeatures = getFilteredFeatures(true);
-    // 파이썬 GUI와 완벽히 동일한 순서가 되도록 고유 번호(_globalId) 기준으로 오름차순/내림차순 정렬
     currentListFeatures.sort((a, b) => sortAscending ? (a._globalId - b._globalId) : (b._globalId - a._globalId));
     document.getElementById('list-count-label').innerText = `총 ${currentListFeatures.length}개 코스`;
 
